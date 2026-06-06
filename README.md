@@ -63,10 +63,14 @@ docker service logs hermes_hermes_gateway --tail 30
 
 ### 3. Configuração inicial
 
-Com o gateway rodando, execute o wizard de configuração:
+> **Importante:** O gateway termina com `Complete` se não houver configuração prévia. Rode o setup **antes** de fazer o deploy da stack no Portainer, usando o container de forma interativa:
 
 ```bash
-docker exec -it $(docker ps --filter name=hermes_hermes_gateway -q) hermes setup
+docker run -it --rm \
+  -v /opt/infra/SEU_PROJETO/hermes:/opt/data \
+  -e HERMES_HOME=/opt/data \
+  nousresearch/hermes-agent:latest \
+  hermes setup
 ```
 
 O wizard vai guiar pela configuração de:
@@ -75,6 +79,8 @@ O wizard vai guiar pela configuração de:
 - Canais de mensagem (Telegram, WhatsApp, Discord, Slack)
 - Ferramentas habilitadas
 - Personalidade do agente
+
+Após o setup concluir, faça o deploy da stack no Portainer — agora o gateway vai ficar `Running`.
 
 ### 4. Migrar do OpenClaw (opcional)
 
@@ -114,39 +120,66 @@ Acesse o dashboard em `https://hermes-dashboard.seudominio.com.br` para ver sess
 ## Comandos úteis
 
 ```bash
-# Iniciar conversa via CLI
-docker exec -it $(docker ps --filter name=hermes_hermes_gateway -q) hermes
+# Iniciar conversa via CLI (forma interativa)
+docker run -it --rm \
+  -v /opt/infra/SEU_PROJETO/hermes:/opt/data \
+  -e HERMES_HOME=/opt/data \
+  nousresearch/hermes-agent:latest hermes
 
 # Trocar modelo de IA
-docker exec -it $(docker ps --filter name=hermes_hermes_gateway -q) hermes model
-
-# Ver ferramentas disponíveis
-docker exec -it $(docker ps --filter name=hermes_hermes_gateway -q) hermes tools
-
-# Iniciar gateway de mensagens
-docker exec -it $(docker ps --filter name=hermes_hermes_gateway -q) hermes gateway
-
-# Ver configurações
-docker exec -it $(docker ps --filter name=hermes_hermes_gateway -q) hermes config set
+docker run -it --rm \
+  -v /opt/infra/SEU_PROJETO/hermes:/opt/data \
+  -e HERMES_HOME=/opt/data \
+  nousresearch/hermes-agent:latest hermes model
 
 # Diagnóstico
-docker exec -it $(docker ps --filter name=hermes_hermes_gateway -q) hermes doctor
-
-# Atualizar para versão mais recente
-docker service update --image nousresearch/hermes-agent:latest hermes_hermes_gateway
-docker service update --image nousresearch/hermes-agent:latest hermes_hermes_dashboard
+docker run -it --rm \
+  -v /opt/infra/SEU_PROJETO/hermes:/opt/data \
+  -e HERMES_HOME=/opt/data \
+  nousresearch/hermes-agent:latest hermes doctor
 
 # Logs em tempo real
-docker service logs -f hermes_hermes_gateway
-docker service logs -f hermes_hermes_dashboard
+docker service logs -f hermesagent_hermes_gateway
+docker service logs -f hermesagent_hermes_dashboard
 
-# Criar alias no host para usar hermes direto no terminal
-echo 'alias hermes="docker exec -it $(docker ps --filter name=hermes_hermes_gateway -q) hermes"' >> ~/.bashrc && source ~/.bashrc
+# Atualizar para versão mais recente
+docker service update --image nousresearch/hermes-agent:latest hermesagent_hermes_gateway
+docker service update --image nousresearch/hermes-agent:latest hermesagent_hermes_dashboard
+
+# Criar alias permanente no host (muito mais prático)
+echo 'alias hermes="docker run -it --rm -v /opt/infra/SEU_PROJETO/hermes:/opt/data -e HERMES_HOME=/opt/data nousresearch/hermes-agent:latest hermes"' >> ~/.bashrc && source ~/.bashrc
+
+# Após criar o alias, use normalmente:
+hermes
+hermes model
+hermes doctor
+hermes setup
 ```
 
 ---
 
-## Comandos disponíveis no chat
+## Escolha do modelo de IA
+
+Ao rodar `hermes model` você verá as opções disponíveis. Guia rápido de custo:
+
+| Modelo | Custo | Recomendado para |
+|---|---|---|
+| `gpt-5.5` | Alto | Tarefas complexas, raciocínio avançado |
+| `gpt-5.4` | Alto | Uso geral com alta qualidade |
+| `gpt-5.4-mini` | Baixo | **Uso cotidiano — melhor custo-benefício** |
+| OpenRouter/Gemini Flash | Muito baixo | Máxima economia |
+
+Para usar o Gemini Flash via OpenRouter (quase gratuito), selecione **Enter custom model name** e digite:
+
+```
+openrouter/google/gemini-flash-1.5
+```
+
+Isso requer uma API key do OpenRouter configurada além da OpenAI.
+
+---
+
+
 
 Estes comandos funcionam tanto no CLI quanto nos canais de mensagem (Telegram, etc.):
 
